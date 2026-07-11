@@ -12,6 +12,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
@@ -65,9 +67,22 @@ public class ProfileUploadBase implements AssignmentEndpoint {
     }
   }
 
+  private Path getPathTraversalBaseDirectory() {
+    return Paths.get(this.webGoatHomeDirectory, "PathTraversal").toAbsolutePath().normalize();
+  }
+
+  private File resolveUserDirectory(String username) {
+    Path baseDirectory = getPathTraversalBaseDirectory();
+    Path userDirectory = baseDirectory.resolve(username).toAbsolutePath().normalize();
+    if (!userDirectory.startsWith(baseDirectory)) {
+      throw new IllegalArgumentException("Invalid username");
+    }
+    return userDirectory.toFile();
+  }
+
   @SneakyThrows
   protected File cleanupAndCreateDirectoryForUser(String username) {
-    var uploadDirectory = new File(this.webGoatHomeDirectory, "/PathTraversal/" + username);
+    var uploadDirectory = resolveUserDirectory(username);
     if (uploadDirectory.exists()) {
       FileSystemUtils.deleteRecursively(uploadDirectory);
     }
@@ -100,7 +115,7 @@ public class ProfileUploadBase implements AssignmentEndpoint {
   }
 
   protected byte[] getProfilePictureAsBase64(String username) {
-    var profilePictureDirectory = new File(this.webGoatHomeDirectory, "/PathTraversal/" + username);
+    var profilePictureDirectory = resolveUserDirectory(username);
     var profileDirectoryFiles = profilePictureDirectory.listFiles();
 
     if (profileDirectoryFiles != null && profileDirectoryFiles.length > 0) {
